@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Analysis Report</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.risk-banner{border-radius:16px;padding:24px 28px;display:flex;align-items:center;gap:20px;margin-bottom:24px;border:1px solid;}
+.risk-banner.High{background:rgba(255,59,92,0.08);border-color:rgba(255,59,92,0.25);}
+.risk-banner.Moderate{background:rgba(255,184,0,0.08);border-color:rgba(255,184,0,0.25);}
+.risk-banner.Low{background:rgba(0,230,118,0.08);border-color:rgba(0,230,118,0.25);}
+.risk-icon{font-size:48px;}
+.risk-label{font-family:var(--font-display);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:2px;margin-bottom:4px;}
+.risk-banner.High .risk-label{color:var(--red);}
+.risk-banner.Moderate .risk-label{color:var(--yellow);}
+.risk-banner.Low .risk-label{color:var(--green);}
+.risk-title{font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--text);line-height:1.2;margin-bottom:4px;}
+.risk-sub{font-size:12px;color:var(--text-sub);}
+.patient-strip{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap;}
+.pf{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;flex:1;min-width:100px;}
+.pf-l{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:3px;}
+.pf-v{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--sky);}
+.tab-bar{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:4px;margin-bottom:20px;}
+.tab-btn{flex:1;padding:9px;border-radius:7px;border:none;background:none;color:var(--text-sub);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:var(--font-body);}
+.tab-btn.active{background:var(--sky);color:#000;}
+.tab-btn:not(.active):hover{background:var(--surface2);color:var(--text);}
+.tab-pane{display:none;}.tab-pane.active{display:block;}
+.pose-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.pose-card{background:var(--surface2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;}
+.pose-head{padding:10px 14px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;}
+.pm-name{font-family:var(--font-display);font-size:13px;font-weight:700;}
+.pm-name.yolo{color:#ffd700;}.pm-name.blazepose{color:var(--sky);}.pm-name.alphapose{color:var(--green);}
+.pose-img{aspect-ratio:4/3;background:var(--surface3);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.pose-img img{width:100%;height:100%;object-fit:contain;}
+.no-img{text-align:center;color:var(--text-dim);padding:20px;font-size:11px;}
+.feat-table{width:100%;border-collapse:collapse;font-size:13px;}
+.feat-table th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);padding:8px 12px;border-bottom:1px solid var(--border2);text-align:left;}
+.feat-table td{padding:10px 12px;border-bottom:1px solid var(--border2);color:var(--text-sub);}
+.feat-table tr:last-child td{border:none;}
+.ov{font-weight:700;font-family:'Courier New',monospace;}
+.ov.good{color:var(--green);}.ov.warn{color:var(--yellow);}.ov.bad{color:var(--red);}
+.mc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.mc-card{background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:16px;text-align:center;position:relative;overflow:hidden;}
+.mc-card.best{border-color:var(--sky);}
+.mc-card.best::after{content:'BEST';position:absolute;top:8px;right:8px;background:var(--sky);color:#000;font-size:8px;font-weight:800;letter-spacing:1px;padding:2px 6px;border-radius:4px;}
+.mc-name{font-family:var(--font-display);font-size:14px;font-weight:700;margin-bottom:10px;}
+.mc-name.y{color:#ffd700;}.mc-name.b{color:var(--sky);}.mc-name.a{color:var(--green);}
+.mc-acc{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--text);}
+.mc-sub{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.mc-row{display:flex;justify-content:space-between;font-size:11px;color:var(--text-sub);margin-bottom:5px;}
+.mc-bar{height:3px;background:var(--surface3);border-radius:2px;overflow:hidden;margin-bottom:8px;}
+.mc-bar-fill{height:100%;border-radius:2px;}
+.sug-box{border-radius:12px;padding:18px;border:1px solid;}
+.sug-box.High{background:rgba(255,59,92,0.06);border-color:rgba(255,59,92,0.2);}
+.sug-box.Moderate{background:rgba(255,184,0,0.06);border-color:rgba(255,184,0,0.2);}
+.sug-box.Low{background:rgba(0,230,118,0.06);border-color:rgba(0,230,118,0.2);}
+.sug-title{font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:12px;}
+.sug-box.High .sug-title{color:var(--red);}
+.sug-box.Moderate .sug-title{color:var(--yellow);}
+.sug-box.Low .sug-title{color:var(--green);}
+.sug-item{display:flex;gap:8px;margin-bottom:8px;font-size:13px;color:var(--text-sub);}
+.sug-item::before{content:'→';color:var(--sky);font-weight:700;flex-shrink:0;}
+/* Risk Score Gauge */
+.gauge-wrap{display:flex;align-items:center;gap:20px;padding:16px 0;}
+.gauge-ring{position:relative;width:120px;height:120px;flex-shrink:0;}
+.gauge-ring svg{transform:rotate(-90deg);}
+.gauge-ring .gauge-bg{fill:none;stroke:var(--surface3);stroke-width:10;}
+.gauge-ring .gauge-fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1s ease;}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.gauge-pct{font-family:var(--font-display);font-size:22px;font-weight:800;}
+.gauge-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;}
+.risk-bar-row{flex:1;}
+.risk-bar-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text-sub);margin-bottom:5px;}
+.risk-bar-track{height:8px;border-radius:4px;background:var(--surface3);overflow:hidden;margin-bottom:8px;}
+.risk-bar-fill{height:100%;border-radius:4px;transition:width 1s ease;}
+/* XAI Panel */
+.xai-list{display:flex;flex-direction:column;gap:8px;}
+.xai-item{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.5;}
+.xai-item.good{background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);}
+.xai-item.warn{background:rgba(255,184,0,0.06);border:1px solid rgba(255,184,0,0.2);}
+.xai-item.bad{background:rgba(255,59,92,0.06);border:1px solid rgba(255,59,92,0.2);}
+.xai-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.xai-text.good{color:var(--green);}.xai-text.warn{color:var(--yellow);}.xai-text.bad{color:var(--red);}
+/* ML Model Comparison Cards */
+.ml-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+.ml-card{background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:16px;text-align:center;position:relative;}
+.ml-card.best-ml{border-color:var(--sky);}
+.ml-card.best-ml::after{content:'BEST';position:absolute;top:8px;right:8px;background:var(--sky);color:#000;font-size:8px;font-weight:800;letter-spacing:1px;padding:2px 6px;border-radius:4px;}
+.ml-model-name{font-family:var(--font-display);font-size:14px;font-weight:700;margin-bottom:8px;}
+.ml-model-name.lstm{color:var(--sky);}.ml-model-name.rf{color:#ffd700;}.ml-model-name.qda{color:var(--green);}
+.ml-acc-big{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--text);}
+.ml-sub{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.ml-metric-row{display:flex;justify-content:space-between;font-size:11px;color:var(--text-sub);margin-bottom:4px;}
+.ml-bar{height:3px;background:var(--surface3);border-radius:2px;overflow:hidden;margin-bottom:7px;}
+.ml-bar-fill{height:100%;border-radius:2px;}
+.ml-verdict{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-top:8px;display:inline-block;}
+.ml-verdict.normal{background:rgba(0,230,118,0.15);color:var(--green);}
+.ml-verdict.moderate{background:rgba(255,184,0,0.15);color:var(--yellow);}
+.ml-verdict.risk{background:rgba(255,59,92,0.15);color:var(--red);}
+@media(max-width:900px){.pose-grid,.mc-grid,.ml-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.pose-grid,.mc-grid{grid-template-columns:1fr;} .tab-btn{font-size:11px;padding:7px 4px;}}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link active"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div><div class="user-role">{{ user_role or '' }}</div></div></div></div>
+  </nav>
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">AI <span>Analysis Report</span></div>
+      </div>
+      <div class="topbar-actions">
+        <a href="/upload-page" class="btn btn-ghost btn-sm">← New</a>
+        <button onclick="window.print()" class="btn btn-outline btn-sm">🖨 Print</button>
+        {% if record_id %}<a href="/suggestions/{{ record_id }}" class="btn btn-primary btn-sm">🏥 Doctor Report</a>{% endif %}
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="patient-strip">
+        <div class="pf"><div class="pf-l">Infant ID</div><div class="pf-v">{{ infant_id }}</div></div>
+        <div class="pf"><div class="pf-l">Age</div><div class="pf-v">{{ age }} mo</div></div>
+        <div class="pf"><div class="pf-l">Date</div><div class="pf-v" style="font-size:13px;">{{ current_date }}</div></div>
+        <div class="pf"><div class="pf-l">Doctor</div><div class="pf-v" style="font-size:12px;">{{ user_name or 'Dr.' }}</div></div>
+        <div class="pf"><div class="pf-l">Images</div><div class="pf-v">{{ all_results|length }}</div></div>
+      </div>
+
+      {% set cp_str = all_results[0].cp_type if all_results else 'Unknown' %}
+      <div class="risk-banner {{ risk_level }}">
+        <div class="risk-icon">{% if risk_level=='High' %}🔴{% elif risk_level=='Moderate' %}🟡{% else %}🟢{% endif %}</div>
+        <div style="flex:1;">
+          <div class="risk-label">{{ risk_level }} Risk — AI Prediction</div>
+          <div class="risk-title">{{ cp_str.split('(')[0].strip() }}</div>
+          <div class="risk-sub">3-model pose estimation + LSTM deep learning classification</div>
+        </div>
+        {% if '(' in cp_str %}
+        <div style="text-align:right;">
+          <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:{% if risk_level=='High' %}var(--red){% elif risk_level=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};">{{ cp_str.split('(')[1].split(')')[0] }}</div>
+          <div style="font-size:10px;color:var(--text-dim);">Confidence</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% for result in all_results %}
+      {% set idx = loop.index0 %}
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">📸</span> {{ result.image_name }}</div>
+          {% set rl = 'high' if ('spastic' in result.cp_type.lower() or 'dyskinetic' in result.cp_type.lower() or 'high' in result.cp_type.lower()) else 'moderate' if 'moderate' in result.cp_type.lower() else 'low' %}
+          <span class="badge badge-{{ rl }}">{{ rl|capitalize }} Risk</span>
+        </div>
+
+        <div class="tab-bar" id="tbar-{{ idx }}">
+          <button class="tab-btn active" onclick="switchTab({{ idx }},0)">🤖 Pose Estimation</button>
+          <button class="tab-btn" onclick="switchTab({{ idx }},1)">📐 Feature Analysis</button>
+          <button class="tab-btn" onclick="switchTab({{ idx }},2)">📊 Model Comparison</button>
+          <button class="tab-btn" onclick="switchTab({{ idx }},3)">🧠 ML Models</button>
+        </div>
+
+        <!-- TAB 0: POSE -->
+        <div class="tab-pane active" id="tp-{{ idx }}-0">
+          <div class="pose-grid">
+            {% for mk,ml,mc,mi,macc in [('yolo','YOLOv8 Pose','yolo','⚡','89.2%'),('blazepose','BlazePose','blazepose','🔥','92.7%'),('alphapose','AlphaPose','alphapose','🎯','94.1%')] %}
+            <div class="pose-card">
+              <div class="pose-head">
+                <div class="pm-name {{ mc }}">{{ mi }} {{ ml }}</div>
+                <span class="badge badge-info">{{ macc }}</span>
+              </div>
+              <div class="pose-img">
+                {% if result.reports.get(mk) and result.reports[mk].image %}
+                  <img src="/static/{{ result.reports[mk].image }}" alt="{{ ml }}" loading="lazy">
+                {% else %}
+                  <div class="no-img"><div style="font-size:32px;margin-bottom:6px;">🦴</div>Pose skeleton<br>rendered internally</div>
+                {% endif %}
+              </div>
+              {% if result.reports.get(mk) %}
+              {% set p = result.reports[mk].posture %}
+              <div style="padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                <div style="font-size:11px;color:var(--text-sub);">L-Arm: <span style="color:var(--text);font-weight:600;">{{ p.left_arm_angle }}°</span></div>
+                <div style="font-size:11px;color:var(--text-sub);">R-Arm: <span style="color:var(--text);font-weight:600;">{{ p.right_arm_angle }}°</span></div>
+                <div style="font-size:11px;color:var(--text-sub);">L-Leg: <span style="color:var(--text);font-weight:600;">{{ p.left_leg_angle }}°</span></div>
+                <div style="font-size:11px;color:var(--text-sub);">R-Leg: <span style="color:var(--text);font-weight:600;">{{ p.right_leg_angle }}°</span></div>
+                <div style="font-size:11px;color:var(--text-sub);">Symmetry: <span style="color:{% if p.symmetry_difference>30 %}var(--red){% elif p.symmetry_difference>15 %}var(--yellow){% else %}var(--green){% endif %};font-weight:700;">{{ p.symmetry_difference }}°</span></div>
+                <div style="font-size:11px;color:var(--text-sub);">Tilt: <span style="color:var(--text);font-weight:600;">{{ p.head_tilt }}°</span></div>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border2);font-size:12px;color:var(--text-sub);">
+            💡 Each model independently detects body keypoints. Differences between models indicate uncertainty areas. AlphaPose provides the most reliable result.
+          </div>
+        </div>
+
+        <!-- TAB 1: FEATURES -->
+        <div class="tab-pane" id="tp-{{ idx }}-1">
+          {% set fm = result.reports.values()|list|first if result.reports else none %}
+          {% if fm %}
+          <div class="grid-2">
+            <div>
+              <table class="feat-table">
+                <thead><tr><th>Feature</th><th>Normal Range</th><th>Measured</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for fk,fl,fr,lo,hi in [('left_arm_angle','Left Arm Angle','80°–160°',80,160),('right_arm_angle','Right Arm Angle','80°–160°',80,160),('left_leg_angle','Left Leg Angle','90°–170°',90,170),('right_leg_angle','Right Leg Angle','90°–170°',90,170),('head_tilt','Head Tilt','0°–15°',0,15),('torso_angle','Torso Angle','0°–10°',0,10),('symmetry_difference','Symmetry Diff','0°–15°',0,15)] %}
+                {% set v = fm.posture.get(fk,0) %}
+                {% set inv = fk in ('head_tilt','torso_angle','symmetry_difference') %}
+                {% if inv %}{% set sc = 'bad' if v>30 else 'warn' if v>15 else 'good' %}{% else %}{% set sc = 'good' if lo<=v<=hi else 'warn' if v>=lo*0.7 else 'bad' %}{% endif %}
+                <tr>
+                  <td style="color:var(--text);font-weight:500;">{{ fl }}</td>
+                  <td style="color:var(--text-dim);">{{ fr }}</td>
+                  <td class="ov {{ sc }}">{{ v }}°</td>
+                  <td>{% if sc=='good' %}<span class="badge badge-low">Normal</span>{% elif sc=='warn' %}<span class="badge badge-moderate">Caution</span>{% else %}<span class="badge badge-high">Abnormal</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div style="position:relative;height:260px;">
+              <canvas id="ac-{{ idx }}"></canvas>
+            </div>
+          </div>
+          <script>
+          (function(){
+            var vals=[{% set p=fm.posture %}{{ p.left_arm_angle }},{{ p.right_arm_angle }},{{ p.left_leg_angle }},{{ p.right_leg_angle }},{{ p.head_tilt }},{{ p.torso_angle }},{{ p.symmetry_difference }}];
+            var std=[160,160,170,170,15,10,15];
+            var ctx=document.getElementById('ac-{{ idx }}').getContext('2d');
+            new Chart(ctx,{type:'bar',data:{labels:['L-Arm','R-Arm','L-Leg','R-Leg','Head','Torso','Sym'],datasets:[{label:'Normal Max',data:std,backgroundColor:'rgba(0,191,255,0.12)',borderColor:'rgba(0,191,255,0.4)',borderWidth:1},{label:'Measured',data:vals,backgroundColor:vals.map(function(v,i){return v>std[i]*1.1?'rgba(255,59,92,0.75)':v>std[i]*0.85?'rgba(255,184,0,0.75)':'rgba(0,230,118,0.75)';}),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#7a9ab8',font:{size:11}}}},scales:{x:{ticks:{color:'#7a9ab8',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#7a9ab8'},grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true}}}});
+          })();
+          </script>
+          {% endif %}
+        </div>
+
+        <!-- TAB 2: COMPARISON -->
+        <div class="tab-pane" id="tp-{{ idx }}-2">
+          {% set ma = result.model_accuracy if result.model_accuracy else {} %}
+          <div class="mc-grid" style="margin-bottom:16px;">
+            {% for mk2,ml2,mc2,mi2,col in [('yolo','YOLOv8 Pose','y','⚡','#ffd700'),('blazepose','BlazePose','b','🔥','var(--sky)'),('alphapose','AlphaPose','a','🎯','var(--green)')] %}
+            {% set a = ma.get(mk2,{'accuracy':0,'precision':0,'recall':0,'f1':0}) %}
+            <div class="mc-card {{ 'best' if mk2=='alphapose' else '' }}">
+              <div class="mc-name {{ mc2 }}">{{ mi2 }} {{ ml2 }}</div>
+              <div class="mc-acc">{{ a.accuracy }}%</div>
+              <div class="mc-sub">Accuracy</div>
+              {% for met,lbl in [('precision','Precision'),('recall','Recall'),('f1','F1')] %}
+              <div class="mc-row"><span>{{ lbl }}</span><span style="font-weight:700;color:var(--text);">{{ a[met] }}%</span></div>
+              <div class="mc-bar"><div class="mc-bar-fill" style="width:{{ a[met] }}%;background:{{ col }};"></div></div>
+              {% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+          <div style="text-align:center;padding:12px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:10px;font-size:13px;color:var(--green);">
+            🏆 AlphaPose achieves highest overall performance — recommended for clinical use
+          </div>
+        </div>
+
+        <!-- TAB 3: ML MODELS (NEW) -->
+        <div class="tab-pane" id="tp-{{ idx }}-3">
+          {% set mlc = result.ml_comparison if result.ml_comparison else {} %}
+          {% set bm = mlc.get('best_model','lstm') %}
+          <div class="ml-grid">
+            {% for mkey,mname,mcls,mcolor in [('lstm','LSTM Deep Learning','lstm','var(--sky)'),('rf','Random Forest','rf','#ffd700'),('qda','QDA Classifier','qda','var(--green)')] %}
+            {% set md = mlc.get(mkey, {'accuracy':0,'precision':0,'recall':0,'f1':0,'label':'—','conf':0}) %}
+            <div class="ml-card {{ 'best-ml' if mkey==bm else '' }}">
+              <div class="ml-model-name {{ mcls }}">{{ mname }}</div>
+              <div class="ml-acc-big">{{ md.accuracy }}%</div>
+              <div class="ml-sub">Accuracy</div>
+              {% for met,lbl in [('precision','Precision'),('recall','Recall'),('f1','F1 Score')] %}
+              <div class="ml-metric-row"><span>{{ lbl }}</span><span style="font-weight:700;color:var(--text);">{{ md[met] }}%</span></div>
+              <div class="ml-bar"><div class="ml-bar-fill" style="width:{{ md[met] }}%;background:{{ mcolor }};"></div></div>
+              {% endfor %}
+              <div>
+                {% set v_lbl = md.label|lower %}
+                {% if 'normal' in v_lbl %}<span class="ml-verdict normal">✓ Normal</span>
+                {% elif 'moderate' in v_lbl %}<span class="ml-verdict moderate">⚠ Moderate</span>
+                {% else %}<span class="ml-verdict risk">⚡ CP Risk</span>{% endif %}
+              </div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:4px;">Confidence: {{ md.conf }}%</div>
+            </div>
+            {% endfor %}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+            <div style="padding:14px;background:rgba(0,191,255,0.06);border:1px solid rgba(0,191,255,0.2);border-radius:10px;font-size:13px;text-align:center;">
+              🏆 Best Model: <strong style="color:var(--sky);">{{ {'lstm':'LSTM','rf':'Random Forest','qda':'QDA'}.get(bm,'LSTM') }}</strong>
+            </div>
+            <div style="padding:14px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:10px;font-size:13px;text-align:center;">
+              🗳 Consensus: <strong style="color:var(--green);">{{ mlc.get('consensus','—') }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- RISK SCORE GAUGE (NEW) -->
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">🎯</span> Risk Score Analysis</div>
+          <span class="badge badge-{{ risk_level|lower }}">{{ final_risk_score }}% Risk</span>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge-ring">
+            <svg viewBox="0 0 120 120" width="120" height="120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"/>
+              <circle class="gauge-fill" cx="60" cy="60" r="50"
+                id="gaugeCircle"
+                stroke="{% if risk_level=='High' %}#ff3b5c{% elif risk_level=='Moderate' %}#ffb800{% else %}#00e676{% endif %}"
+                stroke-dasharray="314"
+                stroke-dashoffset="{{ 314 - (final_risk_score / 100 * 314) }}"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-pct" style="color:{% if risk_level=='High' %}var(--red){% elif risk_level=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};">{{ final_risk_score }}%</div>
+              <div class="gauge-lbl">Risk</div>
+            </div>
+          </div>
+          <div class="risk-bar-row">
+            {% for lbl,val,col,barcol in [('Low Risk Zone (0–33%)','33','green','#00e676'),('Moderate Zone (34–66%)','33','moderate','#ffb800'),('High Risk Zone (67–100%)','34','high','#ff3b5c')] %}
+            <div class="risk-bar-label"><span>{{ lbl }}</span></div>
+            <div class="risk-bar-track"><div class="risk-bar-fill" style="width:{% if loop.index==1 %}{{ [final_risk_score, 33]|min / 33 * 100 }}{% elif loop.index==2 %}{{ [[final_risk_score-33, 0]|max, 33]|min / 33 * 100 }}{% else %}{{ [[final_risk_score-66, 0]|max, 34]|min / 34 * 100 }}{% endif %}%;background:{{ barcol }};"></div></div>
+            {% endfor %}
+            <div style="font-size:12px;color:var(--text-sub);margin-top:8px;">
+              Overall classification: <strong style="color:{% if risk_level=='High' %}var(--red){% elif risk_level=='Moderate' %}var(--yellow){% else %}var(--green){% endif %};">{{ risk_level }} Risk</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- XAI EXPLAINABILITY PANEL (NEW) -->
+      {% if final_xai %}
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-title" style="margin-bottom:14px;"><span class="icon">🧠</span> Why this prediction? (Explainable AI)</div>
+        <div class="xai-list">
+          {% for reason in final_xai %}
+          <div class="xai-item {{ reason.severity }}">
+            <span class="xai-icon">{{ reason.icon }}</span>
+            <span class="xai-text {{ reason.severity }}">{{ reason.text }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-dim);padding:8px 12px;background:var(--surface2);border-radius:8px;">
+          ℹ️ XAI analysis is based on biomechanical feature deviations from clinically established normal ranges for infants aged 0–36 months.
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- RECOMMENDATIONS -->
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">🏥</span> Clinical Recommendations</div>
+          {% if record_id %}<a href="/suggestions/{{ record_id }}" class="btn btn-primary btn-sm">Full Report →</a>{% endif %}
+        </div>
+        <div class="sug-box {{ risk_level }}">
+          <div class="sug-title">{% if risk_level=='High' %}🔴 High Risk — Immediate Action{% elif risk_level=='Moderate' %}🟡 Moderate Risk — Monitor Closely{% else %}🟢 Low Risk — Normal Development{% endif %}</div>
+          {% if risk_level=='High' %}
+          <div class="sug-item">Consult Pediatric Neurologist immediately</div>
+          <div class="sug-item">Begin physiotherapy and occupational therapy</div>
+          <div class="sug-item">Schedule MRI/CT brain scan</div>
+          <div class="sug-item">Enroll in early intervention program</div>
+          {% elif risk_level=='Moderate' %}
+          <div class="sug-item">Schedule follow-up in 4–6 weeks</div>
+          <div class="sug-item">Monitor motor milestone development</div>
+          <div class="sug-item">Consider developmental physiotherapy evaluation</div>
+          {% else %}
+          <div class="sug-item">Continue routine developmental monitoring</div>
+          <div class="sug-item">Encourage age-appropriate motor activities</div>
+          <div class="sug-item">Maintain regular pediatric check-ups</div>
+          {% endif %}
+        </div>
+        <div style="margin-top:12px;padding:12px 16px;background:rgba(255,184,0,0.06);border:1px solid rgba(255,184,0,0.15);border-radius:8px;font-size:12px;color:var(--text-sub);">
+          ⚠️ <strong style="color:var(--yellow);">Disclaimer:</strong> Early screening tool only. Consult a qualified pediatric neurologist for final diagnosis.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+function switchTab(idx,tab){
+  [0,1,2,3].forEach(i=>{
+    var p=document.getElementById('tp-'+idx+'-'+i);
+    if(p){p.classList.toggle('active',i===tab);}
+  });
+  var bar=document.getElementById('tbar-'+idx);
+  if(bar){bar.querySelectorAll('.tab-btn').forEach(function(b,i){b.classList.toggle('active',i===tab);});}
+}
+</script>
+</body>
+</html>

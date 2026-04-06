@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Download Reports</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+.dl-card{background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:16px;display:flex;align-items:center;gap:16px;margin-bottom:10px;transition:all 0.2s;}
+.dl-card:hover{border-color:var(--border);background:var(--surface3);}
+.dl-icon{width:44px;height:44px;background:var(--sky-glow);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.dl-info{flex:1;}
+.dl-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.dl-meta{font-size:11px;color:var(--text-sub);}
+.dl-actions{display:flex;gap:8px;}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link active"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div></div></div></div>
+  </nav>
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Download <span>Reports</span></div>
+      </div>
+      <div class="topbar-actions">
+        <button onclick="downloadAllPDF()" class="btn btn-primary btn-sm">⬇ Download All PDF</button>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;"><span class="icon">📄</span> Individual Reports</div>
+            {% if history %}
+              {% for r in history %}
+              <div class="dl-card">
+                <div class="dl-icon">{% if r.risk_level=='High' %}🔴{% elif r.risk_level=='Moderate' %}🟡{% else %}🟢{% endif %}</div>
+                <div class="dl-info">
+                  <div class="dl-name">{{ r.infant_id }}</div>
+                  <div class="dl-meta">{{ r.date }} · Age: {{ r.age }}mo · {{ r.risk_level }} Risk</div>
+                </div>
+                <div class="dl-actions">
+                  <button onclick="downloadPDF('{{ r.infant_id }}','{{ r.age }}','{{ r.date }}','{{ r.cp_type.split('(')[0].strip() }}','{{ r.risk_level }}','{{ r.doctor or 'Doctor' }}')" class="btn btn-outline btn-sm">PDF</button>
+                  {% if r.id %}<a href="/suggestions/{{ r.id }}" class="btn btn-ghost btn-sm">View</a>{% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+            <div style="text-align:center;padding:48px;color:var(--text-dim);">
+              <div style="font-size:40px;margin-bottom:10px;">📭</div>
+              <div>No reports available yet</div>
+              <a href="/upload-page" class="btn btn-primary btn-sm" style="margin-top:14px;">Analyze First Infant</a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">📊</span> Export Options</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="dl-card" style="cursor:pointer;" onclick="downloadAllPDF()">
+                <div class="dl-icon">📑</div>
+                <div class="dl-info"><div class="dl-name">Full Report — All Patients</div><div class="dl-meta">Complete PDF with all {{ history|length }} records</div></div>
+                <span class="badge badge-info">PDF</span>
+              </div>
+              <div class="dl-card" style="cursor:pointer;" onclick="downloadCSV()">
+                <div class="dl-icon">📊</div>
+                <div class="dl-info"><div class="dl-name">Data Export — CSV</div><div class="dl-meta">Spreadsheet-compatible format</div></div>
+                <span class="badge badge-info">CSV</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">📋</span> Report Includes</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              {% for item in ['Patient details (ID, Age, Date)','Risk level classification','CP type prediction','All angle measurements','Model accuracy comparison','Doctor recommendations','Clinical disclaimer'] %}
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-sub);">
+                <span style="color:var(--green);font-size:11px;">✓</span> {{ item }}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+
+function downloadPDF(id,age,date,cptype,risk,doctor){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  const W=doc.internal.pageSize.getWidth();
+  // Header
+  doc.setFillColor(0,0,0);doc.rect(0,0,W,40,'F');
+  doc.setTextColor(0,191,255);doc.setFontSize(18);doc.setFont('helvetica','bold');
+  doc.text('CP-DETECT AI',14,18);
+  doc.setFontSize(9);doc.setTextColor(120,154,184);
+  doc.text('Early Prediction of Infant Cerebral Palsy',14,27);
+  doc.text('Generated: '+new Date().toLocaleDateString(),W-14,27,{align:'right'});
+  // Title
+  doc.setTextColor(255,255,255);doc.setFontSize(13);doc.setFont('helvetica','bold');
+  doc.text('Clinical Analysis Report',14,50);
+  doc.setDrawColor(0,191,255);doc.setLineWidth(0.5);doc.line(14,53,W-14,53);
+  // Patient Info
+  doc.setTextColor(120,154,184);doc.setFontSize(8);doc.setFont('helvetica','normal');
+  doc.text('PATIENT INFORMATION',14,62);
+  doc.setTextColor(30,30,40);
+  const fields=[['Infant ID',id],['Age',age+' months'],['Analysis Date',date],['Attending Doctor',doctor]];
+  fields.forEach(function([l,v],i){
+    var x=14+(i%2)*95,y=70+Math.floor(i/2)*16;
+    doc.setFillColor(245,247,250);doc.rect(x,y-6,88,12,'F');
+    doc.setTextColor(100,116,139);doc.setFontSize(7);doc.text(l,x+4,y-1);
+    doc.setTextColor(15,23,42);doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(v,x+4,y+6);
+    doc.setFont('helvetica','normal');
+  });
+  // Risk
+  var ry=106;
+  doc.setFontSize(8);doc.setTextColor(120,154,184);doc.text('AI PREDICTION RESULT',14,ry);
+  var rcolor=risk==='High'?[255,59,92]:risk==='Moderate'?[255,184,0]:[0,230,118];
+  doc.setFillColor(rcolor[0],rcolor[1],rcolor[2]);doc.setOpacity(0.1);
+  doc.rect(14,ry+3,W-28,22,'F');doc.setOpacity(1);
+  doc.setDrawColor(rcolor[0],rcolor[1],rcolor[2]);doc.setLineWidth(1);doc.rect(14,ry+3,W-28,22,'S');
+  doc.setTextColor(rcolor[0],rcolor[1],rcolor[2]);doc.setFontSize(14);doc.setFont('helvetica','bold');
+  doc.text(risk+' Risk  —  '+cptype,18,ry+17);
+  // Recommendations
+  var sy=140;
+  doc.setTextColor(120,154,184);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.text('CLINICAL RECOMMENDATIONS',14,sy);
+  doc.setDrawColor(220,230,240);doc.setLineWidth(0.3);doc.line(14,sy+3,W-14,sy+3);
+  var recs=risk==='High'?['Consult Pediatric Neurologist immediately','Begin physiotherapy and occupational therapy','Schedule MRI brain scan','Enroll in Early Intervention Program','Follow-up within 2-4 weeks']:
+           risk==='Moderate'?['Schedule follow-up assessment in 4-6 weeks','Monitor motor milestone development','Consider developmental physiotherapy','Repeat AI analysis with additional images']:
+           ['Continue routine developmental monitoring','Encourage age-appropriate motor activities','Maintain regular pediatric check-ups'];
+  recs.forEach(function(rec,i){
+    doc.setTextColor(15,23,42);doc.setFontSize(10);
+    doc.text('→  '+rec,18,sy+12+(i*10));
+  });
+  // Footer
+  var fy=doc.internal.pageSize.getHeight()-16;
+  doc.setFillColor(245,247,250);doc.rect(0,fy-6,W,22,'F');
+  doc.setFontSize(7);doc.setTextColor(148,163,184);
+  doc.text('⚠ DISCLAIMER: This is an AI-assisted early screening report. Not a definitive diagnosis. Consult a qualified Pediatric Neurologist.',14,fy+2);
+  doc.text('CP-Detect AI  |  Confidential Medical Document',14,fy+8);
+  doc.text('Page 1 of 1',W-14,fy+8,{align:'right'});
+  doc.save('CP_Report_'+id+'_'+date+'.pdf');
+}
+
+function downloadAllPDF(){
+  var history={{ history|tojson }};
+  if(!history||history.length===0){alert('No records to download.');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(0,0,0);doc.rect(0,0,W,40,'F');
+  doc.setTextColor(0,191,255);doc.setFontSize(20);doc.setFont('helvetica','bold');
+  doc.text('CP-DETECT AI — ALL RECORDS',14,22);
+  doc.setTextColor(120,154,184);doc.setFontSize(9);
+  doc.text('Generated: '+new Date().toLocaleDateString()+'  |  Total: '+history.length+' records',14,32);
+  var y=52;
+  doc.setTextColor(120,154,184);doc.setFontSize(8);
+  ['ID','Age','Date','Risk','CP Type','Doctor'].forEach(function(h,i){
+    doc.text(h,[14,42,60,85,110,170][i],y);
+  });
+  doc.setDrawColor(0,191,255);doc.line(14,y+3,W-14,y+3);
+  y+=10;
+  history.forEach(function(r){
+    if(y>270){doc.addPage();y=20;}
+    var c=r.risk_level==='High'?[255,59,92]:r.risk_level==='Moderate'?[255,184,0]:[0,230,118];
+    doc.setFillColor(c[0],c[1],c[2]);doc.circle(16,y-1,2,'F');
+    doc.setTextColor(15,23,42);doc.setFontSize(9);doc.setFont('helvetica','normal');
+    doc.text(String(r.infant_id),20,y);
+    doc.text(String(r.age)+'mo',42,y);
+    doc.text(String(r.date),60,y);
+    doc.setTextColor(c[0],c[1],c[2]);doc.text(String(r.risk_level),85,y);
+    doc.setTextColor(15,23,42);
+    var ct=String(r.cp_type).split('(')[0].trim();
+    doc.text(ct.length>30?ct.substring(0,28)+'...':ct,110,y);
+    doc.text(String(r.doctor||'—'),170,y);
+    doc.setDrawColor(230,235,240);doc.line(14,y+3,W-14,y+3);
+    y+=10;
+  });
+  doc.save('CP_All_Records_'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+
+function downloadCSV(){
+  var history={{ history|tojson }};
+  var csv='Infant ID,Age,Date,Time,Risk Level,CP Type,Doctor\n';
+  history.forEach(function(r){
+    csv+='"'+r.infant_id+'","'+r.age+'","'+r.date+'","'+r.time+'","'+r.risk_level+'","'+r.cp_type.split('(')[0].trim()+'","'+(r.doctor||'')+'"\n';
+  });
+  var blob=new Blob([csv],{type:'text/csv'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='CP_Data_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+</script>
+</body></html>

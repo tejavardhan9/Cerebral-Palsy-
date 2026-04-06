@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Dashboard</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.cp-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+.cp-type-card { background:var(--surface2); border:1px solid var(--border2); border-radius:12px; padding:16px; transition:all 0.2s; }
+.cp-type-card:hover { border-color:var(--border); transform:translateY(-1px); }
+.cp-type-name { font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--sky); margin-bottom:6px; }
+.cp-type-desc { font-size:12px; color:var(--text-sub); line-height:1.5; }
+.activity-feed { display:flex; flex-direction:column; gap:10px; }
+.activity-item { display:flex; align-items:center; gap:14px; padding:12px 16px; background:var(--surface2); border:1px solid var(--border2); border-radius:10px; }
+.activity-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+.activity-dot.high { background:var(--red); box-shadow:0 0 6px var(--red); }
+.activity-dot.moderate { background:var(--yellow); box-shadow:0 0 6px var(--yellow); }
+.activity-dot.low { background:var(--green); box-shadow:0 0 6px var(--green); }
+.activity-meta { flex:1; }
+.activity-id { font-size:13px; font-weight:600; color:var(--text); }
+.activity-info { font-size:11px; color:var(--text-sub); margin-top:1px; }
+.activity-time { font-size:11px; color:var(--text-dim); }
+.chart-container { position:relative; height:200px; }
+.quick-action { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.qa-card { background:var(--surface2); border:1px solid var(--border2); border-radius:12px; padding:18px; cursor:pointer; text-decoration:none; transition:all 0.2s; display:block; }
+.qa-card:hover { border-color:var(--sky); background:var(--sky-glow); transform:translateY(-1px); }
+.qa-icon { font-size:28px; margin-bottom:10px; }
+.qa-title { font-family:var(--font-display); font-size:14px; font-weight:600; color:var(--text); }
+.qa-sub { font-size:11px; color:var(--text-sub); margin-top:3px; }
+.stat-trend { font-size:10px; color:var(--green); margin-top:4px; }
+.section-row { display:grid; grid-template-columns:2fr 1fr; gap:20px; margin-top:20px; }
+.full-width { grid-column: 1/-1; }
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo">
+      <div class="logo-icon">🩺</div>
+      <div>
+        <div class="logo-text">CP-DETECT</div>
+        <div class="logo-sub">Cerebral Palsy AI</div>
+      </div>
+    </div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link active"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer">
+      <div class="user-card">
+        <div class="user-avatar">{{ (user_name or 'U')[0] }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ user_name or 'User' }}</div>
+          <div class="user-role">{{ user_role or 'Doctor' }}</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Dashboard <span>Overview</span></div>
+      </div>
+      <div class="topbar-actions">
+        <a href="/upload-page" class="btn btn-primary btn-sm">+ New Analysis</a>
+      </div>
+    </div>
+
+    <div class="page-body fade-in">
+      <!-- STATS -->
+      <div class="stat-grid">
+        <div class="stat-card total">
+          <div class="stat-icon">👶</div>
+          <div class="stat-num">{{ stats.total }}</div>
+          <div class="stat-label">Total Infants Analyzed</div>
+          <div class="stat-trend">↑ All time</div>
+        </div>
+        <div class="stat-card high">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-num">{{ stats.high }}</div>
+          <div class="stat-label">High Risk Cases</div>
+          <div class="stat-trend" style="color:var(--red);">Needs attention</div>
+        </div>
+        <div class="stat-card moderate">
+          <div class="stat-icon">🟡</div>
+          <div class="stat-num">{{ stats.moderate }}</div>
+          <div class="stat-label">Moderate Risk</div>
+          <div class="stat-trend" style="color:var(--yellow);">Monitor closely</div>
+        </div>
+        <div class="stat-card normal">
+          <div class="stat-icon">🟢</div>
+          <div class="stat-num">{{ stats.normal }}</div>
+          <div class="stat-label">Normal Development</div>
+          <div class="stat-trend">Healthy</div>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="section-row">
+        <!-- LEFT COLUMN -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <!-- About CP -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🧠</span> About Cerebral Palsy</div>
+              <span class="badge badge-info">Info</span>
+            </div>
+            <p style="color:var(--text-sub);font-size:13px;line-height:1.7;margin-bottom:14px;">
+              Cerebral Palsy (CP) is a group of permanent movement disorders that appear in early childhood, caused by abnormal brain development or damage to the developing brain. It primarily affects movement, muscle tone, and posture.
+            </p>
+            <p style="color:var(--text-sub);font-size:13px;line-height:1.7;margin-bottom:16px;">
+              Early detection through AI-powered pose analysis enables timely physiotherapy and neurological intervention, significantly improving outcomes.
+            </p>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;">
+              <div style="text-align:center;padding:12px 16px;background:var(--surface2);border-radius:10px;border:1px solid var(--border2);">
+                <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--sky);">17M+</div>
+                <div style="font-size:11px;color:var(--text-sub);">Affected globally</div>
+              </div>
+              <div style="text-align:center;padding:12px 16px;background:var(--surface2);border-radius:10px;border:1px solid var(--border2);">
+                <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--yellow);">1 in 500</div>
+                <div style="font-size:11px;color:var(--text-sub);">Live births affected</div>
+              </div>
+              <div style="text-align:center;padding:12px 16px;background:var(--surface2);border-radius:10px;border:1px solid var(--border2);">
+                <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--green);">500K+</div>
+                <div style="font-size:11px;color:var(--text-sub);">New cases/year</div>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">📋</span> Types of Cerebral Palsy</div>
+            <div class="cp-info-grid">
+              <div class="cp-type-card"><div class="cp-type-name">Spastic CP</div><div class="cp-type-desc">Most common type (~80%). Characterized by muscle stiffness and awkward movements. Subtypes: Hemiplegia, Diplegia, Quadriplegia.</div></div>
+              <div class="cp-type-card"><div class="cp-type-name">Dyskinetic CP</div><div class="cp-type-desc">Involuntary, uncontrolled movements of limbs and face. Muscle tone varies from too tight to too loose.</div></div>
+              <div class="cp-type-card"><div class="cp-type-name">Ataxic CP</div><div class="cp-type-desc">Affects balance and coordination. Wide-based gait, shaky movements, difficulty with precise tasks.</div></div>
+              <div class="cp-type-card"><div class="cp-type-name">Mixed CP</div><div class="cp-type-desc">Combination of two or more types. Most commonly spastic + dyskinetic features together.</div></div>
+            </div>
+          </div>
+
+          <!-- Risk Distribution Chart -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">📊</span> Risk Distribution</div>
+              <a href="/graphs" class="btn btn-ghost btn-sm">Full Charts →</a>
+            </div>
+            <div class="chart-container">
+              <canvas id="riskChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <!-- Quick Actions -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;"><span class="icon">⚡</span> Quick Actions</div>
+            <div class="quick-action">
+              <a href="/upload-page" class="qa-card">
+                <div class="qa-icon">📤</div>
+                <div class="qa-title">New Analysis</div>
+                <div class="qa-sub">Upload infant image</div>
+              </a>
+              <a href="/search" class="qa-card">
+                <div class="qa-icon">🔍</div>
+                <div class="qa-title">Search</div>
+                <div class="qa-sub">Find by Infant ID</div>
+              </a>
+              <a href="/history" class="qa-card">
+                <div class="qa-icon">📜</div>
+                <div class="qa-title">History</div>
+                <div class="qa-sub">All records</div>
+              </a>
+              <a href="/download" class="qa-card">
+                <div class="qa-icon">⬇️</div>
+                <div class="qa-title">Download</div>
+                <div class="qa-sub">Export reports</div>
+              </a>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="card" style="flex:1;">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🕐</span> Recent Activity</div>
+              <a href="/history" class="btn btn-ghost btn-sm">View All</a>
+            </div>
+            <div class="activity-feed" id="activityFeed">
+              <div style="text-align:center;padding:30px;color:var(--text-dim);">
+                <div style="font-size:32px;margin-bottom:8px;">📋</div>
+                <div style="font-size:13px;">No analyses yet</div>
+                <a href="/upload-page" class="btn btn-primary btn-sm" style="margin-top:12px;">Start First Analysis</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- System Status -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">🔬</span> AI Models Status</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:8px;">
+                <span style="font-size:13px;color:var(--text-sub);">🤖 YOLOv8 Pose</span>
+                <span class="badge badge-low">Active</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:8px;">
+                <span style="font-size:13px;color:var(--text-sub);">🔥 BlazePose</span>
+                <span class="badge badge-low">Active</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:8px;">
+                <span style="font-size:13px;color:var(--text-sub);">⚡ AlphaPose</span>
+                <span class="badge badge-low">Active</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border-radius:8px;">
+                <span style="font-size:13px;color:var(--text-sub);">🧠 LSTM Model</span>
+                <span class="badge badge-info">Loaded</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- page-body -->
+  </div><!-- main-content -->
+</div>
+
+<script>
+function toggleSidebar(){ document.getElementById('sidenav').classList.toggle('open'); document.getElementById('overlay').classList.toggle('active'); }
+function closeSidebar(){ document.getElementById('sidenav').classList.remove('open'); document.getElementById('overlay').classList.remove('active'); }
+
+// Load recent activity
+fetch('/api/history').then(r=>r.json()).then(data => {
+  const feed = document.getElementById('activityFeed');
+  if(!data || data.length===0) return;
+  feed.innerHTML = data.slice(0,6).map(r => {
+    const cls = r.risk_level==='High'?'high':r.risk_level==='Moderate'?'moderate':'low';
+    return `<div class="activity-item">
+      <div class="activity-dot ${cls}"></div>
+      <div class="activity-meta">
+        <div class="activity-id">${r.infant_id}</div>
+        <div class="activity-info">${r.cp_type?.split('(')[0]?.trim() || 'N/A'}</div>
+      </div>
+      <div>
+        <span class="badge badge-${cls}" style="font-size:9px;">${r.risk_level}</span>
+        <div class="activity-time">${r.date}</div>
+      </div>
+    </div>`;
+  }).join('');
+});
+
+// Risk chart
+fetch('/api/stats').then(r=>r.json()).then(s => {
+  const ctx = document.getElementById('riskChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['High Risk','Moderate','Normal'],
+      datasets: [{
+        data: [s.high, s.moderate, s.normal],
+        backgroundColor: ['rgba(255,59,92,0.8)','rgba(255,184,0,0.8)','rgba(0,230,118,0.8)'],
+        borderColor: ['rgba(255,59,92,0.3)','rgba(255,184,0,0.3)','rgba(0,230,118,0.3)'],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'right', labels:{ color:'#7a9ab8', font:{size:12}, boxWidth:12, padding:16 } }
+      },
+      cutout: '65%'
+    }
+  });
+});
+</script>
+</body>
+</html>

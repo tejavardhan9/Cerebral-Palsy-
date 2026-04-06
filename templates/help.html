@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Help</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<style>
+.step-card{display:flex;gap:16px;padding:18px;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;margin-bottom:12px;transition:all 0.2s;}
+.step-card:hover{border-color:var(--border);}
+.step-num{width:36px;height:36px;border-radius:50%;background:var(--sky-glow);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;color:var(--sky);font-size:16px;flex-shrink:0;}
+.step-title{font-weight:600;color:var(--text);margin-bottom:4px;}
+.step-desc{font-size:13px;color:var(--text-sub);line-height:1.6;}
+.faq-item{border-bottom:1px solid var(--border2);overflow:hidden;}
+.faq-item:last-child{border-bottom:none;}
+.faq-q{width:100%;padding:16px 0;background:none;border:none;color:var(--text);font-size:14px;font-weight:600;font-family:var(--font-body);cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-align:left;}
+.faq-q:hover{color:var(--sky);}
+.faq-arrow{transition:transform 0.3s;font-size:12px;}
+.faq-a{display:none;padding:0 0 16px;font-size:13px;color:var(--text-sub);line-height:1.7;}
+.faq-item.open .faq-arrow{transform:rotate(180deg);}
+.faq-item.open .faq-a{display:block;}
+.model-compare-table{width:100%;border-collapse:collapse;font-size:13px;}
+.model-compare-table th{padding:10px 14px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);border-bottom:1px solid var(--border2);}
+.model-compare-table td{padding:10px 14px;border-bottom:1px solid var(--border2);color:var(--text-sub);}
+.model-compare-table tr:last-child td{border:none;}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link active"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div></div></div></div>
+  </nav>
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Help <span>& Guide</span></div>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="grid-2" style="margin-bottom:20px;">
+        <!-- Step by Step Guide -->
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:18px;"><span class="icon">📋</span> Step-by-Step Usage Guide</div>
+            <div class="step-card"><div class="step-num">1</div><div><div class="step-title">Login to the System</div><div class="step-desc">Use your doctor credentials to log in. Demo: <code style="background:var(--surface3);padding:1px 6px;border-radius:4px;font-size:11px;">doctor@cpdetect.ai / doctor123</code></div></div></div>
+            <div class="step-card"><div class="step-num">2</div><div><div class="step-title">Go to Upload & Analyze</div><div class="step-desc">Click "Upload & Analyze" in the sidebar or the "+ New Analysis" button on the Dashboard.</div></div></div>
+            <div class="step-card"><div class="step-num">3</div><div><div class="step-title">Enter Patient Information</div><div class="step-desc">Fill in the Infant ID (unique identifier) and age in months. These are required for the report.</div></div></div>
+            <div class="step-card"><div class="step-num">4</div><div><div class="step-title">Upload Image(s)</div><div class="step-desc">Drag & drop or click to select infant image(s). You can upload multiple images for better accuracy. Supported formats: JPG, PNG, WEBP, GIF.</div></div></div>
+            <div class="step-card"><div class="step-num">5</div><div><div class="step-title">Run AI Analysis</div><div class="step-desc">Click "Run AI Analysis". Three models (YOLOv8, BlazePose, AlphaPose) process the image simultaneously. Wait for the loading animation to complete.</div></div></div>
+            <div class="step-card"><div class="step-num">6</div><div><div class="step-title">Review the Report</div><div class="step-desc">The results page shows pose overlays, feature measurements, model comparison, and a risk level (Low/Moderate/High).</div></div></div>
+            <div class="step-card"><div class="step-num">7</div><div><div class="step-title">View Doctor Suggestions</div><div class="step-desc">Click "Doctor Report" for full clinical recommendations, precautions, and auto-generated clinical observations.</div></div></div>
+            <div class="step-card"><div class="step-num">8</div><div><div class="step-title">Download / Print</div><div class="step-desc">Use the Download page to export individual reports as PDF or all records as CSV.</div></div></div>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <!-- Image Tips -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">📸</span> Image Upload Tips</div>
+            {% for tip,desc in [('Full body in frame','Ensure the entire infant body — head to feet — is visible. Cropped images reduce accuracy.'),('Good lighting','Bright, even lighting without harsh shadows helps keypoint detection significantly.'),('Clear background','A plain, contrasting background makes pose detection more accurate.'),('Infant lying or sitting','Supine (face-up) or sitting positions work best for angle measurements.'),('Minimum resolution','Use images at least 480×480 pixels. Higher resolution = better results.')] %}
+            <div style="display:flex;gap:12px;margin-bottom:12px;padding:10px 12px;background:var(--surface2);border-radius:8px;">
+              <span style="color:var(--sky);flex-shrink:0;font-weight:700;font-size:16px;">●</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;">{{ tip }}</div><div style="font-size:12px;color:var(--text-sub);">{{ desc }}</div></div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Understanding Results -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">📊</span> Understanding Results</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--red-glow);border:1px solid rgba(255,59,92,0.2);border-radius:8px;">
+                <span style="font-size:18px;">🔴</span>
+                <div><div style="font-size:13px;font-weight:700;color:var(--red);">High Risk</div><div style="font-size:12px;color:var(--text-sub);">Significant asymmetry or abnormal angles detected. Immediate neurological consultation recommended.</div></div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--yellow-glow);border:1px solid rgba(255,184,0,0.2);border-radius:8px;">
+                <span style="font-size:18px;">🟡</span>
+                <div><div style="font-size:13px;font-weight:700;color:var(--yellow);">Moderate Risk</div><div style="font-size:12px;color:var(--text-sub);">Some deviations from normal range. Monitor and follow up in 4–6 weeks.</div></div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--green-glow);border:1px solid rgba(0,230,118,0.2);border-radius:8px;">
+                <span style="font-size:18px;">🟢</span>
+                <div><div style="font-size:13px;font-weight:700;color:var(--green);">Low Risk</div><div style="font-size:12px;color:var(--text-sub);">Angles and symmetry within normal developmental range. Routine monitoring advised.</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Model comparison table -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">🤖</span> AI Models Overview</div>
+            <table class="model-compare-table">
+              <thead><tr><th>Model</th><th>Accuracy</th><th>Speed</th><th>Best For</th></tr></thead>
+              <tbody>
+                <tr><td style="color:#ffd700;font-weight:600;">⚡ YOLOv8</td><td>89.2%</td><td>Fastest</td><td>Real-time</td></tr>
+                <tr><td style="color:var(--sky);font-weight:600;">🔥 BlazePose</td><td>92.7%</td><td>Fast</td><td>33-point detail</td></tr>
+                <tr><td style="color:var(--green);font-weight:600;">🎯 AlphaPose</td><td>94.1%</td><td>Standard</td><td>Clinical accuracy</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:18px;"><span class="icon">❓</span> Frequently Asked Questions</div>
+        {% for q,a in [
+          ('What age range is this system designed for?','CP-Detect AI is optimized for infants aged 0–36 months. This is the critical window for early CP detection and intervention. The pose estimation models were trained on data from this age group.'),
+          ('How accurate is the AI prediction?','AlphaPose achieves 94.1% accuracy, BlazePose 92.7%, and YOLOv8 89.2% in research settings. Final confidence is shown with each prediction. However, this system is a screening tool and not a replacement for clinical diagnosis.'),
+          ('Can I upload multiple images for one infant?','Yes, and it is recommended. Multiple images improve prediction accuracy by averaging features across different poses. You can upload up to 10 images per session.'),
+          ('What happens if pose detection fails?','If no person is detected in the image, the system will notify you. Try a clearer image with better lighting, full body visible, and a plain background. The system will still attempt a synthetic fallback analysis.'),
+          ('Is patient data stored securely?','Analysis records are stored in a local JSON file on your server. No data is sent to external servers. For production deployment, we recommend encrypting the history file and using a proper database.'),
+          ('Can this system diagnose Cerebral Palsy?','No. This is an early screening system only. It identifies risk indicators and classifies potential CP types based on biomechanical analysis. All findings must be confirmed by a Pediatric Neurologist with clinical examination, MRI, and developmental history.'),
+          ('What are the 7 biomechanical features?','The system measures: Left Arm Angle, Right Arm Angle, Left Leg Angle, Right Leg Angle, Head Tilt, Torso Angle, and Symmetry Difference. These are calculated using the law of cosines on detected keypoints.')
+        ] %}
+        <div class="faq-item" onclick="toggleFAQ(this)">
+          <button class="faq-q">{{ q }} <span class="faq-arrow">▼</span></button>
+          <div class="faq-a">{{ a }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+function toggleFAQ(item){item.classList.toggle('open');}
+</script>
+</body></html>

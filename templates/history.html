@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | History</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<style>
+.risk-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.risk-dot.High{background:var(--red);box-shadow:0 0 5px var(--red);}
+.risk-dot.Moderate{background:var(--yellow);box-shadow:0 0 5px var(--yellow);}
+.risk-dot.Low{background:var(--green);box-shadow:0 0 5px var(--green);}
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--surface2);color:var(--text-sub);font-size:12px;cursor:pointer;font-family:var(--font-body);transition:all 0.2s;}
+.filter-btn:hover,.filter-btn.active{background:var(--sky-glow);color:var(--sky);border-color:var(--border);}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link active"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div></div></div></div>
+  </nav>
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Analysis <span>History</span></div>
+      </div>
+      <div class="topbar-actions">
+        <a href="/upload-page" class="btn btn-primary btn-sm">+ New Analysis</a>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterTable('all',this)">All ({{ history|length }})</button>
+        <button class="filter-btn" onclick="filterTable('High',this)">🔴 High Risk</button>
+        <button class="filter-btn" onclick="filterTable('Moderate',this)">🟡 Moderate</button>
+        <button class="filter-btn" onclick="filterTable('Low',this)">🟢 Normal</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">📜</span> All Records</div>
+          <span style="font-size:12px;color:var(--text-dim);">{{ history|length }} total</span>
+        </div>
+        {% if history %}
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="histTable">
+            <thead><tr><th>Risk</th><th>Infant ID</th><th>Age</th><th>Date</th><th>Time</th><th>CP Type</th><th>Doctor</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for r in history %}
+              <tr data-risk="{{ r.risk_level }}">
+                <td><span class="risk-dot {{ r.risk_level }}"></span></td>
+                <td class="id-col">{{ r.infant_id }}</td>
+                <td style="color:var(--text);">{{ r.age }} mo</td>
+                <td>{{ r.date }}</td>
+                <td>{{ r.time }}</td>
+                <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">{{ r.cp_type.split('(')[0].strip() }}</td>
+                <td>{{ r.doctor or '—' }}</td>
+                <td>
+                  {% if r.id %}<a href="/suggestions/{{ r.id }}" class="btn btn-ghost btn-sm">View</a>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:60px;color:var(--text-dim);">
+          <div style="font-size:48px;margin-bottom:12px;">📋</div>
+          <div style="font-size:16px;margin-bottom:6px;">No records yet</div>
+          <div style="font-size:13px;margin-bottom:20px;">Start analyzing infants to build history</div>
+          <a href="/upload-page" class="btn btn-primary">Upload First Image</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+function filterTable(risk,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#histTable tbody tr').forEach(row=>{
+    row.style.display=(risk==='all'||row.dataset.risk===risk)?'':'none';
+  });
+}
+</script>
+</body></html>

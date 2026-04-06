@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Search</title>
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link active"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div></div></div></div>
+  </nav>
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Search <span>Records</span></div>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="card" style="margin-bottom:20px;">
+        <form method="GET" action="/search" style="display:flex;gap:12px;">
+          <input class="form-input" type="text" name="q" value="{{ query }}" placeholder="Search by Infant ID (e.g. INF-001)..." style="flex:1;">
+          <button class="btn btn-primary" type="submit">🔍 Search</button>
+          {% if query %}<a href="/search" class="btn btn-ghost">Clear</a>{% endif %}
+        </form>
+      </div>
+
+      {% if query %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">🔍</span> Results for "{{ query }}"</div>
+          <span style="font-size:12px;color:var(--text-dim);">{{ results|length }} found</span>
+        </div>
+        {% if results %}
+        <table class="data-table">
+          <thead><tr><th>Infant ID</th><th>Age</th><th>Date</th><th>Risk Level</th><th>CP Type</th><th>Doctor</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td class="id-col">{{ r.infant_id }}</td>
+              <td style="color:var(--text);">{{ r.age }} mo</td>
+              <td>{{ r.date }}</td>
+              <td>
+                {% if r.risk_level=='High' %}<span class="badge badge-high">High</span>
+                {% elif r.risk_level=='Moderate' %}<span class="badge badge-moderate">Moderate</span>
+                {% else %}<span class="badge badge-low">Low</span>{% endif %}
+              </td>
+              <td style="color:var(--text);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ r.cp_type.split('(')[0].strip() }}</td>
+              <td>{{ r.doctor or '—' }}</td>
+              <td>{% if r.id %}<a href="/suggestions/{{ r.id }}" class="btn btn-ghost btn-sm">View Report</a>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center;padding:48px;color:var(--text-dim);">
+          <div style="font-size:40px;margin-bottom:10px;">🔍</div>
+          <div>No records found for "<strong style="color:var(--text);">{{ query }}</strong>"</div>
+          <div style="font-size:13px;margin-top:6px;">Try a different Infant ID</div>
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:80px;color:var(--text-dim);">
+        <div style="font-size:56px;margin-bottom:16px;">🔍</div>
+        <div style="font-family:var(--font-display);font-size:22px;color:var(--text);margin-bottom:8px;">Search Patient Records</div>
+        <div style="font-size:14px;">Enter an Infant ID above to find previous analysis reports</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+</script>
+</body></html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Graphs</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.chart-wrap{position:relative;height:280px;}
+@media(max-width:768px){.charts-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link active"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div></div></div></div>
+  </nav>
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Analytics <span>& Graphs</span></div>
+      </div>
+    </div>
+    <div class="page-body fade-in">
+      <div class="charts-grid">
+        <!-- Pie Chart -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px;"><span class="icon">🥧</span> Risk Distribution</div>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+        <!-- Bar Chart -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px;"><span class="icon">📊</span> Model Performance Comparison</div>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+        <!-- Line Chart -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px;"><span class="icon">📈</span> Risk Trend Over Time</div>
+          <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+        </div>
+        <!-- Radar Chart -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px;"><span class="icon">🎯</span> Feature Analysis (Avg)</div>
+          <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
+        </div>
+        <!-- Risk Score History (NEW) -->
+        <div class="card" style="grid-column:1/-1;">
+          <div class="card-title" style="margin-bottom:16px;"><span class="icon">📉</span> Risk Score History (Last 10 Records)</div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="riskScoreChart"></canvas></div>
+          <div style="display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--text-sub);">
+            <span style="color:#00e676;">■ Low Risk (0–33%)</span>
+            <span style="color:#ffb800;">■ Moderate (34–66%)</span>
+            <span style="color:#ff3b5c;">■ High Risk (67–100%)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar(){document.getElementById('sidenav').classList.toggle('open');document.getElementById('overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidenav').classList.remove('open');document.getElementById('overlay').classList.remove('active');}
+
+var stats = {{ stats | tojson }};
+var history = {{ history | tojson }};
+
+function safeChart(id, cfg) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  try { new Chart(el.getContext('2d'), cfg); } catch(e){ console.warn(id, e); }
+}
+
+// PIE CHART — Risk Distribution
+var pieData = [stats.high||0, stats.moderate||0, stats.normal||0];
+var pieHasData = pieData.some(function(v){return v>0;});
+safeChart('pieChart', {
+  type:'doughnut',
+  data:{labels:['High Risk','Moderate','Normal'],datasets:[{
+    data: pieHasData ? pieData : [1,1,1],
+    backgroundColor:['rgba(255,59,92,0.85)','rgba(255,184,0,0.85)','rgba(0,230,118,0.85)'],
+    borderColor:['rgba(255,59,92,0.3)','rgba(255,184,0,0.3)','rgba(0,230,118,0.3)'],borderWidth:1
+  }]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{
+    legend:{position:'right',labels:{color:'#7a9ab8',font:{size:12},boxWidth:12,padding:14}},
+    tooltip:{callbacks:{label:function(ctx){
+      if(!pieHasData) return ctx.label+': No data yet';
+      var t=pieData.reduce(function(a,b){return a+b;},0);
+      return ctx.label+': '+ctx.parsed+' ('+Math.round(ctx.parsed/t*100)+'%)';
+    }}}
+  }}
+});
+
+// BAR CHART — Model Performance (Pose + ML models)
+safeChart('barChart', {
+  type:'bar',
+  data:{
+    labels:['YOLOv8','BlazePose','AlphaPose','LSTM','Random Forest','QDA'],
+    datasets:[
+      {label:'Accuracy %',data:[89.2,92.7,94.1,92.4,89.7,85.3],backgroundColor:['rgba(255,215,0,0.75)','rgba(0,191,255,0.75)','rgba(0,230,118,0.75)','rgba(0,191,255,0.75)','rgba(255,215,0,0.75)','rgba(0,230,118,0.75)'],borderWidth:0,borderRadius:6},
+      {label:'F1 Score %', data:[88.2,92.2,94.1,91.9,88.8,84.5],backgroundColor:['rgba(255,215,0,0.25)','rgba(0,191,255,0.25)','rgba(0,230,118,0.25)','rgba(0,191,255,0.25)','rgba(255,215,0,0.25)','rgba(0,230,118,0.25)'],borderWidth:0,borderRadius:6}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#7a9ab8',font:{size:11}}}},
+    scales:{x:{ticks:{color:'#7a9ab8',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#7a9ab8'},grid:{color:'rgba(255,255,255,0.04)'},min:75,max:100}}
+  }
+});
+
+// LINE CHART — Risk Trend
+var last10 = history.slice(0,10).reverse();
+var lineLabels = last10.length ? last10.map(function(r){return r.infant_id||'—';}) : ['No data'];
+var lineData   = last10.length ? last10.map(function(r){return r.risk_level==='High'?3:r.risk_level==='Moderate'?2:1;}) : [null];
+var pointCols  = lineData.map(function(v){return v===3?'#ff3b5c':v===2?'#ffb800':'#00e676';});
+safeChart('lineChart', {
+  type:'line',
+  data:{labels:lineLabels,datasets:[{
+    label:'Risk Level',data:lineData,
+    borderColor:'#00bfff',backgroundColor:'rgba(0,191,255,0.08)',
+    tension:0.4,fill:true,pointBackgroundColor:pointCols,pointRadius:6,spanGaps:false
+  }]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#7a9ab8',font:{size:11}}}},
+    scales:{
+      x:{ticks:{color:'#7a9ab8',maxRotation:45},grid:{color:'rgba(255,255,255,0.04)'}},
+      y:{ticks:{color:'#7a9ab8',stepSize:1,callback:function(v){return v===3?'High':v===2?'Moderate':v===1?'Normal':'';}},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:4}
+    }
+  }
+});
+
+// RADAR CHART — Feature Analysis
+safeChart('radarChart', {
+  type:'radar',
+  data:{
+    labels:['L-Arm','R-Arm','L-Leg','R-Leg','Head Tilt','Torso','Symmetry'],
+    datasets:[
+      {label:'Normal Reference',data:[125,125,135,135,7,5,7],borderColor:'rgba(0,191,255,0.6)',backgroundColor:'rgba(0,191,255,0.08)',pointBackgroundColor:'#00bfff',pointRadius:4},
+      {label:'Avg Patient',data:[115,118,125,128,12,7,14],borderColor:'rgba(0,230,118,0.6)',backgroundColor:'rgba(0,230,118,0.08)',pointBackgroundColor:'#00e676',pointRadius:4}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#7a9ab8',font:{size:11}}}},
+    scales:{r:{ticks:{color:'#7a9ab8',font:{size:10},backdropColor:'transparent'},grid:{color:'rgba(255,255,255,0.08)'},pointLabels:{color:'#7a9ab8',font:{size:11}}}}
+  }
+});
+
+// RISK SCORE HISTORY CHART (NEW)
+var riskScores = history.slice(0,10).reverse().map(function(r){return r.risk_score||0;});
+var riskLabels = history.slice(0,10).reverse().map(function(r){return r.infant_id||'—';});
+if (document.getElementById('riskScoreChart')) {
+  safeChart('riskScoreChart', {
+    type:'bar',
+    data:{labels:riskLabels.length?riskLabels:['No data'],datasets:[{
+      label:'Risk Score %',
+      data:riskScores.length?riskScores:[0],
+      backgroundColor:riskScores.map(function(s){return s>=67?'rgba(255,59,92,0.75)':s>=34?'rgba(255,184,0,0.75)':'rgba(0,230,118,0.75)';}),
+      borderWidth:0,borderRadius:6
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#7a9ab8',font:{size:11}}}},
+      scales:{x:{ticks:{color:'#7a9ab8',maxRotation:45},grid:{display:false}},y:{ticks:{color:'#7a9ab8'},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:100}}
+    }
+  });
+}
+</script>
+</body></html>

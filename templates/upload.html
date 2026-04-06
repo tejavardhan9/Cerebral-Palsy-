@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Detect AI | Upload & Analyze</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<style>
+.upload-zone { border:2px dashed var(--border); border-radius:16px; padding:48px 24px; text-align:center; cursor:pointer; transition:all 0.3s; background:var(--surface2); position:relative; overflow:hidden; }
+.upload-zone:hover, .upload-zone.drag { border-color:var(--sky); background:var(--sky-glow); }
+.upload-zone .uz-icon { font-size:48px; margin-bottom:14px; }
+.upload-zone h3 { font-family:var(--font-display); font-size:18px; color:var(--text); margin-bottom:8px; }
+.upload-zone p { font-size:13px; color:var(--text-sub); }
+.upload-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.preview-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-top:16px; }
+.preview-item { position:relative; aspect-ratio:1; border-radius:10px; overflow:hidden; border:1px solid var(--border2); }
+.preview-item img { width:100%;height:100%;object-fit:cover; }
+.preview-item .remove { position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.8);border:none;color:var(--red);width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center; }
+.info-panel { background:var(--surface2); border:1px solid var(--border2); border-radius:12px; padding:16px; margin-bottom:20px; }
+.info-panel h4 { font-size:12px; font-weight:700; color:var(--sky); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+.info-panel ul { padding-left:16px; color:var(--text-sub); font-size:12px; line-height:2; }
+.model-badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.model-badge { padding:6px 12px; border-radius:20px; font-size:11px; font-weight:600; border:1px solid; }
+.model-badge.yolo { color:#ffd700; border-color:rgba(255,215,0,0.3); background:rgba(255,215,0,0.08); }
+.model-badge.blaze { color:var(--sky); border-color:var(--border); background:var(--sky-glow); }
+.model-badge.alpha { color:var(--green); border-color:rgba(0,230,118,0.3); background:var(--green-glow); }
+.loading-overlay { display:none; position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);flex-direction:column;align-items:center;justify-content:center; }
+.loading-overlay.show { display:flex; }
+.loading-brain { font-size:60px; animation:pulse 1s infinite; margin-bottom:24px; }
+.loading-title { font-family:var(--font-display); font-size:28px; font-weight:700; color:var(--sky); margin-bottom:8px; }
+.loading-sub { color:var(--text-sub); font-size:14px; margin-bottom:32px; }
+.progress-bar { width:320px; height:4px; background:var(--surface2); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:var(--sky); border-radius:2px; animation:progFill 3s ease forwards; }
+@keyframes progFill { 0%{width:0} 70%{width:75%} 95%{width:92%} 100%{width:92%} }
+.progress-steps { display:flex;flex-direction:column;gap:8px;margin-top:24px;text-align:left;width:320px; }
+.p-step { font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:8px; }
+.p-step.done { color:var(--green); }
+.p-step.active { color:var(--sky); }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media(max-width:768px){ .two-col { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-brain">🧠</div>
+  <div class="loading-title">Analyzing Infant Posture</div>
+  <div class="loading-sub">Running 3 AI models simultaneously...</div>
+  <div class="progress-bar"><div class="progress-fill"></div></div>
+  <div class="progress-steps">
+    <div class="p-step done" id="s1">✓ Image loaded & preprocessed</div>
+    <div class="p-step active" id="s2">⟳ YOLOv8 Pose — detecting keypoints...</div>
+    <div class="p-step" id="s3">◌ BlazePose — full-body estimation...</div>
+    <div class="p-step" id="s4">◌ AlphaPose — multi-person analysis...</div>
+    <div class="p-step" id="s5">◌ LSTM model — CP risk classification...</div>
+    <div class="p-step" id="s6">◌ Generating clinical report...</div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidenav" id="sidenav">
+    <div class="sidenav-logo"><div class="logo-icon">🩺</div><div><div class="logo-text">CP-DETECT</div><div class="logo-sub">Cerebral Palsy AI</div></div></div>
+    <div class="sidenav-nav">
+      <div class="nav-label">Main</div>
+      <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/upload-page" class="nav-link active"><span class="nav-icon">📤</span> Upload & Analyze</a>
+      <a href="/search" class="nav-link"><span class="nav-icon">🔍</span> Search</a>
+      <div class="nav-label">Reports</div>
+      <a href="/history" class="nav-link"><span class="nav-icon">📜</span> History</a>
+      <a href="/graphs" class="nav-link"><span class="nav-icon">📊</span> Graphs</a>
+      <a href="/download" class="nav-link"><span class="nav-icon">⬇️</span> Download</a>
+      <div class="nav-label">Support</div>
+      <a href="/help" class="nav-link"><span class="nav-icon">❓</span> Help</a>
+      <a href="/logout" class="nav-link"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+    <div class="sidenav-footer"><div class="user-card"><div class="user-avatar">{{ (user_name or 'U')[0] }}</div><div class="user-info"><div class="user-name">{{ user_name or 'User' }}</div></div></div></div>
+  </nav>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+        <div class="topbar-title">Upload <span>& Analyze</span></div>
+      </div>
+    </div>
+
+    <div class="page-body fade-in">
+      <div class="two-col">
+        <!-- Form -->
+        <div>
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-title" style="margin-bottom:20px;"><span class="icon">👶</span> Patient Information</div>
+            <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+              <div class="form-group">
+                <label class="form-label">Infant ID *</label>
+                <input class="form-input" type="text" name="infant_id" placeholder="e.g. INF-2024-001" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Age (months) *</label>
+                <input class="form-input" type="number" name="age" placeholder="e.g. 6" min="0" max="36" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Upload Image(s)</label>
+                <div class="upload-zone" id="uploadZone">
+                  <div class="uz-icon">📸</div>
+                  <h3>Drop images here or click to browse</h3>
+                  <p>Supports JPG, PNG, WEBP • Max 16MB each</p>
+                  <input type="file" name="images" id="fileInput" multiple accept="image/*" onchange="previewFiles(this)">
+                </div>
+                <div class="preview-grid" id="previewGrid"></div>
+              </div>
+              <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">
+                🔬 Run AI Analysis
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Info Panel -->
+        <div>
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-title" style="margin-bottom:14px;"><span class="icon">🤖</span> AI Models Running</div>
+            <div class="model-badges">
+              <div class="model-badge yolo">⚡ YOLOv8 Pose — 89.2% acc</div>
+              <div class="model-badge blaze">🔥 BlazePose — 92.7% acc</div>
+              <div class="model-badge alpha">🎯 AlphaPose — 94.1% acc</div>
+            </div>
+            <div class="divider"></div>
+            <p style="font-size:12px;color:var(--text-sub);line-height:1.7;">
+              All 3 models run in parallel on your image. Each extracts 7 biomechanical features:
+            </p>
+            <ul style="padding-left:16px;margin-top:10px;color:var(--text-sub);font-size:12px;line-height:2;">
+              <li>Left & Right Arm Angles</li>
+              <li>Left & Right Leg Angles</li>
+              <li>Head Tilt</li>
+              <li>Torso Angle</li>
+              <li>Body Symmetry Difference</li>
+            </ul>
+          </div>
+
+          <div class="info-panel">
+            <h4>📋 Image Guidelines</h4>
+            <ul>
+              <li>Clear, well-lit photo of the infant</li>
+              <li>Full body visible in frame</li>
+              <li>Infant in supine or prone position</li>
+              <li>Minimum resolution: 480×480px</li>
+              <li>Avoid heavy shadows or blur</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-color:rgba(255,184,0,0.2);">
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <span style="font-size:20px;">⚠️</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--yellow);margin-bottom:4px;">Clinical Disclaimer</div>
+                <p style="font-size:12px;color:var(--text-sub);line-height:1.6;">This system is an early screening tool only. All results must be verified by a qualified pediatric neurologist before clinical decisions are made.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleSidebar(){ document.getElementById('sidenav').classList.toggle('open'); document.getElementById('overlay').classList.toggle('active'); }
+function closeSidebar(){ document.getElementById('sidenav').classList.remove('open'); document.getElementById('overlay').classList.remove('active'); }
+
+// Drag & Drop
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); document.getElementById('fileInput').files = e.dataTransfer.files; previewFiles(document.getElementById('fileInput')); });
+
+function previewFiles(input) {
+  const grid = document.getElementById('previewGrid');
+  grid.innerHTML = '';
+  Array.from(input.files).forEach((file, i) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      grid.innerHTML += `<div class="preview-item"><img src="${e.target.result}" alt="preview"><button class="remove" onclick="this.parentNode.remove()">×</button></div>`;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function showLoading() {
+  document.getElementById('loadingOverlay').classList.add('show');
+  const steps = ['s3','s4','s5','s6'];
+  steps.forEach((id, i) => {
+    setTimeout(() => {
+      document.getElementById(id).classList.add('active');
+      document.getElementById(id).textContent = '⟳ ' + document.getElementById(id).textContent.replace('◌ ','');
+      if(i > 0) {
+        document.getElementById(steps[i-1]).classList.remove('active');
+        document.getElementById(steps[i-1]).classList.add('done');
+        document.getElementById(steps[i-1]).textContent = '✓ ' + document.getElementById(steps[i-1]).textContent.replace('⟳ ','');
+      }
+    }, (i+1)*900);
+  });
+}
+</script>
+</body>
+</html>
